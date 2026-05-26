@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Radio">
+<meta name="theme-color" content="#534AB7">
+<meta name="description" content="Radios favoritas con despertador y temporizador">
+<title>Mi Radio</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f9f8f6; --surface: #ffffff; --surface2: #f3f2ee;
+  --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+  --text: #1a1a18; --muted: #6b6b67; --hint: #9c9c98;
+  --purple-bg: #EEEDFE; --purple: #534AB7; --purple-dark: #3C3489;
+  --teal-bg: #E1F5EE; --teal: #0F6E56;
+  --coral-bg: #FAECE7; --coral: #993C1D;
+  --blue-bg: #E6F1FB; --blue: #185FA5;
+  --amber-bg: #FAEEDA; --amber: #854F0B;
+  --radius-md: 8px; --radius-lg: 12px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1a; --surface: #252523; --surface2: #2e2e2b;
+    --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+    --text: #e8e8e4; --muted: #9c9c98; --hint: #6b6b67;
+  }
+}
+html { background: var(--purple); }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; min-height: 100dvh;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+.app { max-width: 520px; margin: 0 auto; padding: 0 16px 40px; }
+
+/* iOS install banner */
+.install-banner {
+  display: none; background: var(--purple); color: white;
+  padding: 14px 16px; margin: 0 -16px 16px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.install-banner.show { display: block; }
+.install-banner-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.install-banner-steps { font-size: 12px; opacity: 0.88; line-height: 1.6; }
+.install-banner-close { float: right; background: none; border: none; color: white; font-size: 18px; cursor: pointer; margin-left: 8px; opacity: 0.8; }
+.install-banner-arrow { display: inline-block; }
+
+/* Header */
+.header {
+  background: var(--purple); color: white;
+  padding: 16px 16px 20px; margin: 0 -16px 20px;
+  border-radius: 0 0 24px 24px;
+}
+.header h1 { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+
+/* Player */
+.now-playing { display: flex; align-items: center; gap: 14px; }
+.station-icon { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; background: rgba(255,255,255,0.2); }
+.station-info { flex: 1; min-width: 0; }
+.station-name { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: white; }
+.station-freq { font-size: 13px; opacity: 0.8; margin-top: 2px; color: white; }
+.playing-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: white; background: rgba(255,255,255,0.2); padding: 3px 8px; border-radius: 20px; margin-top: 5px; }
+.pulse { width: 6px; height: 6px; border-radius: 50%; background: #9FE1CB; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.6)} }
+.controls { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.btn-play {
+  width: 48px; height: 48px; border-radius: 50%; border: none;
+  background: white; color: var(--purple); font-size: 20px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-play:active { transform: scale(0.95); }
+.volume-wrap { flex: 1; display: flex; align-items: center; gap: 8px; }
+.volume-wrap i { font-size: 16px; color: rgba(255,255,255,0.7); }
+input[type=range] { flex: 1; accent-color: white; }
+.vol-val { font-size: 13px; color: rgba(255,255,255,0.8); min-width: 30px; text-align: right; }
+
+/* Section */
+.section-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 10px; }
+
+/* Stations */
+.stations-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.station-btn { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; cursor: pointer; text-align: left; position: relative; -webkit-tap-highlight-color: transparent; }
+.station-btn:active { opacity: 0.75; transform: scale(0.97); }
+.station-btn.active { border: 1.5px solid var(--purple); background: var(--purple-bg); }
+.station-btn.active .stn-name { color: var(--purple-dark); }
+.stn-emoji { font-size: 20px; margin-bottom: 5px; }
+.stn-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stn-freq { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.stn-del { position: absolute; top: 6px; right: 7px; font-size: 13px; color: var(--hint); cursor: pointer; background: none; border: none; padding: 4px; display: none; }
+.station-btn.active .stn-del { display: block; }
+
+/* Tabs */
+.tabs { display: flex; gap: 3px; margin-bottom: 12px; background: var(--surface2); border-radius: var(--radius-md); padding: 3px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: 1; min-width: 70px; padding: 7px 4px; font-size: 11px; font-weight: 500; border: none; background: transparent; border-radius: 6px; cursor: pointer; color: var(--muted); white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.tab.active { background: var(--surface); color: var(--text); border: 0.5px solid var(--border); }
+
+/* Schedule */
+.schedule-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.sched-item { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; }
+.sched-ico { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.ico-alarm { background: var(--coral-bg); color: var(--coral); }
+.ico-sleep { background: var(--blue-bg); color: var(--blue); }
+.ico-timer { background: var(--amber-bg); color: var(--amber); }
+.sched-info { flex: 1; min-width: 0; }
+.sched-label { font-size: 14px; font-weight: 500; }
+.sched-detail { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.sched-del { background: none; border: none; color: var(--hint); cursor: pointer; font-size: 16px; padding: 6px; -webkit-tap-highlight-color: transparent; }
+
+/* Toggle */
+.toggle { position: relative; width: 44px; height: 26px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggler { position: absolute; inset: 0; background: var(--border2); border-radius: 13px; cursor: pointer; transition: background .2s; }
+.toggler:before { content: ''; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.toggle input:checked + .toggler { background: var(--purple); }
+.toggle input:checked + .toggler:before { transform: translateX(18px); }
+
+/* Buttons */
+.btn-add { width: 100%; border: 1px dashed var(--border2); background: transparent; border-radius: var(--radius-md); padding: 11px; font-size: 14px; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; -webkit-tap-highlight-color: transparent; }
+.btn-add:active { background: var(--surface2); }
+
+/* Modals */
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 100; align-items: flex-end; justify-content: center; }
+.modal-bg.open { display: flex; }
+.modal { background: var(--surface); border-radius: 20px 20px 0 0; padding: 8px 20px calc(20px + var(--safe-bottom)); width: 100%; max-height: 90vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.modal-handle { width: 40px; height: 4px; background: var(--border2); border-radius: 2px; margin: 8px auto 16px; }
+.modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+.form-row { margin-bottom: 14px; }
+.form-row label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+.form-row input, .form-row select { width: 100%; padding: 12px 14px; font-size: 16px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); background: var(--bg); color: var(--text); -webkit-appearance: none; }
+.form-row input:focus, .form-row select:focus { outline: none; border-color: var(--purple); }
+.modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+.modal-btns button { flex: 1; padding: 14px; font-size: 16px; border-radius: var(--radius-md); cursor: pointer; font-weight: 600; -webkit-tap-highlight-color: transparent; }
+.btn-cancel { background: var(--surface2); border: none; color: var(--text); }
+.btn-save { background: var(--purple); border: none; color: white; }
+.btn-save:active { background: var(--purple-dark); }
+
+/* Type selector */
+.type-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.type-btn { flex: 1; padding: 10px 4px; font-size: 12px; border: 0.5px solid var(--border); border-radius: var(--radius-md); cursor: pointer; background: var(--surface2); color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 4px; -webkit-tap-highlight-color: transparent; }
+.type-btn i { font-size: 20px; }
+.type-btn.sel { background: var(--purple); color: white; border-color: var(--purple); }
+
+/* Days */
+.days-row { display: flex; gap: 5px; }
+.day-btn { flex: 1; padding: 8px 2px; font-size: 12px; font-weight: 500; border: 0.5px solid var(--border); border-radius: 6px; cursor: pointer; background: var(--surface2); color: var(--muted); text-align: center; -webkit-tap-highlight-color: transparent; }
+.day-btn.sel { background: var(--purple); color: white; border-color: var(--purple); }
+
+.empty { font-size: 14px; color: var(--muted); padding: 12px 0; }
+
+/* Toast */
+.toast { position: fixed; top: calc(20px + var(--safe-top)); left: 50%; transform: translateX(-50%); background: #1a1a18; color: white; padding: 12px 20px; border-radius: 50px; font-size: 14px; font-weight: 500; z-index: 200; display: none; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
+
+/* Spacer between sections */
+.spacer { height: 24px; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- iOS Install Banner -->
+<div class="install-banner" id="installBanner">
+  <button class="install-banner-close" onclick="dismissBanner()" aria-label="Cerrar">✕</button>
+  <div class="install-banner-title">📲 Instalar en el iPhone</div>
+  <div class="install-banner-steps">
+    1. Toca el botón <strong>Compartir</strong> (□↑) abajo en Safari<br>
+    2. Selecciona <strong>"Añadir a pantalla de inicio"</strong><br>
+    3. Toca <strong>Añadir</strong> — ¡y ya tienes la app!
+  </div>
+</div>
+
+<div class="header">
+  <h1>📻 Mi Radio</h1>
+  <div class="now-playing">
+    <div class="station-icon" id="nowIcon">📻</div>
+    <div class="station-info">
+      <div class="station-name" id="nowName">Selecciona una emisora</div>
+      <div class="station-freq" id="nowFreq">Toca cualquier emisora para empezar</div>
+      <span class="playing-badge" id="playBadge" style="display:none"><span class="pulse"></span> En emisión</span>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn-play" id="btnPlay" aria-label="Reproducir/Pausar">
+      <i class="ti ti-player-play"></i>
+    </button>
+    <div class="volume-wrap">
+      <i class="ti ti-volume" aria-hidden="true"></i>
+      <input type="range" min="0" max="100" value="80" step="1" id="volSlider" aria-label="Volumen">
+      <span class="vol-val" id="volVal">80%</span>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <p class="section-title">Mis emisoras <span id="countLabel" style="font-weight:400; color:var(--hint)"></span></p>
+  <div class="stations-grid" id="stationsGrid"></div>
+  <button class="btn-add" id="btnAddStation"><i class="ti ti-plus"></i> Añadir emisora</button>
+
+  <div class="spacer"></div>
+  <p class="section-title">Programación</p>
+  <div class="tabs">
+    <button class="tab active" data-f="all" onclick="filterSched('all',this)">Todas</button>
+    <button class="tab" data-f="alarm" onclick="filterSched('alarm',this)">⏰ Despertar</button>
+    <button class="tab" data-f="sleep" onclick="filterSched('sleep',this)">🌙 Dormirse</button>
+    <button class="tab" data-f="timer" onclick="filterSched('timer',this)">⏱ Temporizador</button>
+  </div>
+  <div class="schedule-list" id="schedList"></div>
+  <button class="btn-add" id="btnAddSched"><i class="ti ti-plus"></i> Nueva programación</button>
+</div>
+
+<!-- Station modal -->
+<div class="modal-bg" id="stationModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 id="stnModalTitle">Nueva emisora</h3>
+    <div class="form-row"><label>Nombre</label><input type="text" id="stnName" placeholder="Ej: Cadena 100" autocomplete="off"></div>
+    <div class="form-row"><label>Descripción</label><input type="text" id="stnFreq" placeholder="Ej: 99.5 FM · Pop" autocomplete="off"></div>
+    <div class="form-row"><label>URL del stream</label><input type="url" id="stnUrl" placeholder="https://stream..." autocomplete="off" inputmode="url"></div>
+    <div class="form-row"><label>Emoji</label><input type="text" id="stnEmoji" maxlength="2" placeholder="📻" style="width:70px; font-size:22px; text-align:center;"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('stationModal')">Cancelar</button>
+      <button class="btn-save" onclick="saveStation()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Schedule modal -->
+<div class="modal-bg" id="schedModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Nueva programación</h3>
+    <div class="type-row">
+      <button class="type-btn sel" data-t="alarm" onclick="selType(this)"><i class="ti ti-alarm"></i>Despertar</button>
+      <button class="type-btn" data-t="sleep" onclick="selType(this)"><i class="ti ti-moon"></i>Dormirse</button>
+      <button class="type-btn" data-t="timer" onclick="selType(this)"><i class="ti ti-clock"></i>Temporizador</button>
+    </div>
+    <div class="form-row"><label>Hora</label><input type="time" id="schedTime" value="07:00"></div>
+    <div class="form-row" id="schedStationRow"><label>Emisora</label><select id="schedStation"></select></div>
+    <div class="form-row" id="schedDurRow" style="display:none"><label>Apagar tras (minutos)</label><input type="number" id="schedDur" min="5" max="300" value="30" inputmode="numeric"></div>
+    <div class="form-row">
+      <label>Días de la semana</label>
+      <div class="days-row" id="daysRow">
+        <button class="day-btn sel" data-d="1">L</button>
+        <button class="day-btn sel" data-d="2">M</button>
+        <button class="day-btn sel" data-d="3">X</button>
+        <button class="day-btn sel" data-d="4">J</button>
+        <button class="day-btn sel" data-d="5">V</button>
+        <button class="day-btn" data-d="6">S</button>
+        <button class="day-btn" data-d="0">D</button>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('schedModal')">Cancelar</button>
+      <button class="btn-save" onclick="saveSched()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Service Worker ──────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ── iOS install banner ───────────────────────────────────────────────
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.navigator.standalone === true;
+const bannerDismissed = localStorage.getItem('bannerDismissed');
+if (isIOS && !isStandalone && !bannerDismissed) {
+  document.getElementById('installBanner').classList.add('show');
+}
+function dismissBanner() {
+  document.getElementById('installBanner').classList.remove('show');
+  localStorage.setItem('bannerDismissed', '1');
+}
+
+// ── Data ─────────────────────────────────────────────────────────────
+const DEFAULT_STATIONS = [
+  {id:1, name:'Los 40 Principales', freq:'103.0 FM · Pop / Hits', emoji:'🎵', url:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3'},
+  {id:2, name:'Cadena 100', freq:'99.5 FM · Pop', emoji:'🎶', url:'https://playerservices.streamtheworld.com/api/livestream-redirect/CADENA100AAC.mp3'},
+  {id:3, name:'Cadena SER', freq:'105.4 FM · Noticias', emoji:'📰', url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SER.mp3'},
+  {id:4, name:'Radio 1 RNE', freq:'88.2 FM · Cultura', emoji:'🏛️', url:'https://dispatcher.rndfnk.com/rne/rne_r1/live/mp3/mid'},
+  {id:5, name:'Europa FM', freq:'101.6 FM · Dance', emoji:'🎧', url:'https://playerservices.streamtheworld.com/api/livestream-redirect/EUROPA_FM_SC.mp3'},
+  {id:6, name:'Radio Olé', freq:'104.0 FM · Flamenco', emoji:'💃', url:'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIOOLE_SC.mp3'},
+];
+const DEFAULT_SCHEDS = [
+  {id:101, type:'alarm', time:'07:30', stationId:1, days:[1,2,3,4,5], enabled:false},
+  {id:102, type:'sleep', time:'23:00', stationId:2, days:[0,1,2,3,4,5,6], enabled:false},
+  {id:103, type:'timer', time:'22:00', stationId:5, duration:45, days:[5,6], enabled:false},
+];
+
+let stations = JSON.parse(localStorage.getItem('mradio_stations') || 'null') || DEFAULT_STATIONS;
+let scheds   = JSON.parse(localStorage.getItem('mradio_scheds')   || 'null') || DEFAULT_SCHEDS;
+let activeId = null, playing = false, audio = null;
+let editStnId = null, selType_ = 'alarm', selDays = [1,2,3,4,5];
+let schedFilter = 'all', timerHandle = null;
+
+function persist() {
+  try {
+    localStorage.setItem('mradio_stations', JSON.stringify(stations));
+    localStorage.setItem('mradio_scheds',   JSON.stringify(scheds));
+  } catch(e) {}
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────
+let toastTimer = null;
+function showToast(msg, ms) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = 'none', ms || 4000);
+}
+
+// ── Audio ─────────────────────────────────────────────────────────────
+function startAudio(s) {
+  stopAudio();
+  if (!s || !s.url) { showToast('⚠️ Esta emisora no tiene URL configurada'); return; }
+  audio = new Audio();
+  audio.src = s.url;
+  audio.volume = parseInt(document.getElementById('volSlider').value) / 100;
+  audio.addEventListener('playing', () => {
+    playing = true;
+    document.getElementById('btnPlay').innerHTML = '<i class="ti ti-player-pause"></i>';
+    document.getElementById('playBadge').style.display = 'inline-flex';
+  });
+  audio.addEventListener('error', () => showToast('⚠️ No se pudo conectar a la emisora'));
+  audio.play().catch(() => {});
+}
+
+function stopAudio() {
+  if (audio) { try { audio.pause(); } catch(e) {} audio = null; }
+  playing = false;
+  document.getElementById('btnPlay').innerHTML = '<i class="ti ti-player-play"></i>';
+  document.getElementById('playBadge').style.display = 'none';
+  if (timerHandle) { clearTimeout(timerHandle); timerHandle = null; }
+}
+
+// ── Stations ──────────────────────────────────────────────────────────
+function renderStations() {
+  const g = document.getElementById('stationsGrid');
+  g.innerHTML = '';
+  document.getElementById('countLabel').textContent = stations.length + '/12';
+  stations.forEach(s => {
+    const d = document.createElement('div');
+    d.className = 'station-btn' + (s.id === activeId ? ' active' : '');
+    d.innerHTML = `<button class="stn-del" onclick="delStation(event,${s.id})" aria-label="Eliminar"><i class="ti ti-x"></i></button><div class="stn-emoji">${s.emoji || '📻'}</div><div class="stn-name">${s.name}</div><div class="stn-freq">${s.freq}</div>`;
+    d.addEventListener('click', e => { if (!e.target.closest('.stn-del')) pickStation(s.id); });
+    g.appendChild(d);
+  });
+}
+
+function pickStation(id) {
+  const s = stations.find(x => x.id === id);
+  if (!s) return;
+  activeId = id;
+  document.getElementById('nowIcon').textContent = s.emoji || '📻';
+  document.getElementById('nowName').textContent = s.name;
+  document.getElementById('nowFreq').textContent = s.freq;
+  startAudio(s);
+  renderStations();
+}
+
+function delStation(e, id) {
+  e.stopPropagation();
+  if (!confirm('¿Eliminar esta emisora?')) return;
+  stations = stations.filter(x => x.id !== id);
+  if (activeId === id) { stopAudio(); activeId = null; document.getElementById('nowName').textContent = 'Selecciona una emisora'; document.getElementById('nowFreq').textContent = 'Toca cualquier emisora para empezar'; }
+  persist(); renderStations();
+}
+
+document.getElementById('btnPlay').addEventListener('click', () => {
+  if (playing) { stopAudio(); }
+  else { const s = stations.find(x => x.id === activeId); if (s) startAudio(s); else showToast('Selecciona una emisora primero'); }
+});
+
+document.getElementById('volSlider').addEventListener('input', function() {
+  document.getElementById('volVal').textContent = this.value + '%';
+  if (audio) audio.volume = this.value / 100;
+});
+
+document.getElementById('btnAddStation').addEventListener('click', () => {
+  if (stations.length >= 12) { showToast('Límite de 12 emisoras alcanzado'); return; }
+  editStnId = null;
+  document.getElementById('stnModalTitle').textContent = 'Nueva emisora';
+  ['stnName','stnFreq','stnUrl'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('stnEmoji').value = '';
+  document.getElementById('stationModal').classList.add('open');
+});
+
+function saveStation() {
+  const name = document.getElementById('stnName').value.trim();
+  if (!name) { showToast('El nombre es obligatorio'); return; }
+  const obj = { id: editStnId || Date.now(), name, freq: document.getElementById('stnFreq').value.trim(), url: document.getElementById('stnUrl').value.trim(), emoji: document.getElementById('stnEmoji').value.trim() || '📻' };
+  if (editStnId) { const i = stations.findIndex(x => x.id === editStnId); stations[i] = obj; } else stations.push(obj);
+  persist(); renderStations(); updateStationSelect(); closeModal('stationModal');
+}
+
+// ── Schedules ──────────────────────────────────────────────────────────
+const DAY_NAMES = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+function daysLabel(days) {
+  if (!days || !days.length) return 'Sin repetición';
+  const s = [...days].sort((a,b) => a-b);
+  if (s.length === 7) return 'Todos los días';
+  if (JSON.stringify(s) === JSON.stringify([1,2,3,4,5])) return 'Lun – Vie';
+  if (JSON.stringify(s) === JSON.stringify([0,6])) return 'Fin de semana';
+  return s.map(d => DAY_NAMES[d]).join(', ');
+}
+
+const TYPE_META = {
+  alarm: {icon:'ti-alarm', cls:'ico-alarm', lbl:'Despertador'},
+  sleep: {icon:'ti-moon',  cls:'ico-sleep', lbl:'Apagar radio'},
+  timer: {icon:'ti-clock', cls:'ico-timer', lbl:'Temporizador'},
+};
+
+function renderScheds() {
+  const list = document.getElementById('schedList');
+  const items = schedFilter === 'all' ? scheds : scheds.filter(s => s.type === schedFilter);
+  list.innerHTML = '';
+  if (!items.length) { list.innerHTML = '<p class="empty">Sin programaciones en esta categoría.</p>'; return; }
+  items.forEach(s => {
+    const meta = TYPE_META[s.type];
+    const st   = stations.find(x => x.id === s.stationId);
+    const stName = st ? st.name : '—';
+    let detail = '';
+    if (s.type === 'alarm') detail = `${stName} · ${daysLabel(s.days)}`;
+    else if (s.type === 'sleep') detail = `Apagar a las ${s.time} · ${daysLabel(s.days)}`;
+    else detail = `Apagar tras ${s.duration || 30} min · ${daysLabel(s.days)}`;
+    const div = document.createElement('div');
+    div.className = 'sched-item';
+    div.innerHTML = `
+      <div class="sched-ico ${meta.cls}"><i class="ti ${meta.icon}"></i></div>
+      <div class="sched-info">
+        <div class="sched-label">${meta.lbl} · ${s.time}</div>
+        <div class="sched-detail">${detail}</div>
+      </div>
+      <button class="sched-del" onclick="delSched(${s.id})" aria-label="Eliminar"><i class="ti ti-trash"></i></button>
+      <label class="toggle" aria-label="Activar">
+        <input type="checkbox" ${s.enabled ? 'checked' : ''} onchange="toggleSched(${s.id},this.checked)">
+        <span class="toggler"></span>
+      </label>`;
+    list.appendChild(div);
+  });
+}
+
+function filterSched(f, btn) {
+  schedFilter = f;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderScheds();
+}
+function toggleSched(id, val) { const s = scheds.find(x => x.id === id); if (s) { s.enabled = val; persist(); } }
+function delSched(id) { scheds = scheds.filter(x => x.id !== id); persist(); renderScheds(); }
+
+function updateStationSelect() {
+  document.getElementById('schedStation').innerHTML = stations.map(s => `<option value="${s.id}">${s.emoji || '📻'} ${s.name}</option>`).join('');
+}
+
+function selType(btn) {
+  selType_ = btn.dataset.t;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('sel', b === btn));
+  document.getElementById('schedDurRow').style.display = selType_ === 'timer' ? '' : 'none';
+  document.getElementById('schedStationRow').style.display = selType_ === 'sleep' ? 'none' : '';
+}
+
+document.querySelectorAll('#daysRow .day-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    b.classList.toggle('sel');
+    selDays = [...document.querySelectorAll('#daysRow .day-btn.sel')].map(x => parseInt(x.dataset.d));
+  });
+});
+
+document.getElementById('btnAddSched').addEventListener('click', () => {
+  updateStationSelect();
+  selType_ = 'alarm'; selDays = [1,2,3,4,5];
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('sel', b.dataset.t === 'alarm'));
+  document.querySelectorAll('#daysRow .day-btn').forEach(b => b.classList.toggle('sel', [1,2,3,4,5].includes(parseInt(b.dataset.d))));
+  document.getElementById('schedTime').value = '07:00';
+  document.getElementById('schedDurRow').style.display = 'none';
+  document.getElementById('schedStationRow').style.display = '';
+  document.getElementById('schedModal').classList.add('open');
+});
+
+function saveSched() {
+  const time = document.getElementById('schedTime').value;
+  const stationId = parseInt(document.getElementById('schedStation').value) || null;
+  const duration  = parseInt(document.getElementById('schedDur').value) || 30;
+  scheds.push({ id: Date.now(), type: selType_, time, stationId, duration, days: [...selDays], enabled: true });
+  persist(); renderScheds(); closeModal('schedModal');
+  showToast('✅ Programación guardada');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+
+// ── Alarm checker ──────────────────────────────────────────────────────
+function checkAlarms() {
+  const now  = new Date();
+  const hhmm = now.toTimeString().slice(0, 5);
+  const dow  = now.getDay();
+  scheds.filter(s => s.enabled && s.days.includes(dow) && s.time === hhmm).forEach(s => {
+    if (s.type === 'alarm') {
+      const st = stations.find(x => x.id === s.stationId);
+      if (st) { pickStation(st.id); showToast('⏰ Despertador: ' + st.name, 6000); }
+    } else if (s.type === 'sleep') {
+      stopAudio(); showToast('🌙 Radio apagada (programación)', 4000);
+    } else if (s.type === 'timer') {
+      const st = stations.find(x => x.id === s.stationId);
+      if (st) {
+        pickStation(st.id);
+        const mins = s.duration || 30;
+        showToast(`⏱️ ${st.name} — se apagará en ${mins} min`, 5000);
+        if (timerHandle) clearTimeout(timerHandle);
+        timerHandle = setTimeout(() => { stopAudio(); showToast('⏱️ Temporizador: radio apagada', 4000); }, mins * 60000);
+      }
+    }
+  });
+}
+setInterval(checkAlarms, 20000);
+
+// ── Init ───────────────────────────────────────────────────────────────
+renderStations();
+renderScheds();
+</script>
+</body>
+</html>
