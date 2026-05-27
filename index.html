@@ -1,541 +1,1084 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Mi Radio">
-<meta name="theme-color" content="#534AB7">
-<meta name="description" content="Radios favoritas con despertador y temporizador">
-<title>Mi Radio</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RadioNoche — App de Radio para iPhone</title>
+<meta name="description" content="La app de radio más bonita para iPhone. 12 emisoras, programación de programas, temporizador y despertador. Gratis para iOS."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
 <style>
+/* ─── RESET & ROOT ─────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #f9f8f6; --surface: #ffffff; --surface2: #f3f2ee;
-  --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
-  --text: #1a1a18; --muted: #6b6b67; --hint: #9c9c98;
-  --purple-bg: #EEEDFE; --purple: #534AB7; --purple-dark: #3C3489;
-  --teal-bg: #E1F5EE; --teal: #0F6E56;
-  --coral-bg: #FAECE7; --coral: #993C1D;
-  --blue-bg: #E6F1FB; --blue: #185FA5;
-  --amber-bg: #FAEEDA; --amber: #854F0B;
-  --radius-md: 8px; --radius-lg: 12px;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --bg:       #080810;
+  --bg2:      #0f0f1a;
+  --s1:       #13131f;
+  --s2:       #1a1a2a;
+  --s3:       #222236;
+  --acc:      #c084fc;
+  --acc2:     #e879f9;
+  --acc3:     #818cf8;
+  --gold:     #fbbf24;
+  --green:    #34d399;
+  --orange:   #fb923c;
+  --txt:      #f0eeff;
+  --mut:      #6b6b9a;
+  --brd:      rgba(255,255,255,0.07);
+  --r:        20px;
+  --font-display: 'Syne', sans-serif;
+  --font-body:    'DM Sans', sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c1c1a; --surface: #252523; --surface2: #2e2e2b;
-    --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
-    --text: #e8e8e4; --muted: #9c9c98; --hint: #6b6b67;
-  }
-}
-html { background: var(--purple); }
+html { scroll-behavior: smooth; }
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
-  background: var(--bg); color: var(--text);
-  min-height: 100vh; min-height: 100dvh;
-  padding-top: var(--safe-top);
-  padding-bottom: var(--safe-bottom);
-  -webkit-tap-highlight-color: transparent;
-  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+  color: var(--txt);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: hidden;
 }
-.app { max-width: 520px; margin: 0 auto; padding: 0 16px 40px; }
 
-/* iOS install banner */
-.install-banner {
-  display: none; background: var(--purple); color: white;
-  padding: 14px 16px; margin: 0 -16px 16px;
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+/* ─── NOISE OVERLAY ────────────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.5;
 }
-.install-banner.show { display: block; }
-.install-banner-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
-.install-banner-steps { font-size: 12px; opacity: 0.88; line-height: 1.6; }
-.install-banner-close { float: right; background: none; border: none; color: white; font-size: 18px; cursor: pointer; margin-left: 8px; opacity: 0.8; }
-.install-banner-arrow { display: inline-block; }
 
-/* Header */
-.header {
-  background: var(--purple); color: white;
-  padding: 16px 16px 20px; margin: 0 -16px 20px;
-  border-radius: 0 0 24px 24px;
+/* ─── GRID MESH BACKGROUND ─────────────────────────────────── */
+.mesh {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
 }
-.header h1 { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-
-/* Player */
-.now-playing { display: flex; align-items: center; gap: 14px; }
-.station-icon { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; background: rgba(255,255,255,0.2); }
-.station-info { flex: 1; min-width: 0; }
-.station-name { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: white; }
-.station-freq { font-size: 13px; opacity: 0.8; margin-top: 2px; color: white; }
-.playing-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: white; background: rgba(255,255,255,0.2); padding: 3px 8px; border-radius: 20px; margin-top: 5px; }
-.pulse { width: 6px; height: 6px; border-radius: 50%; background: #9FE1CB; animation: pulse 1.2s ease-in-out infinite; }
-@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.6)} }
-.controls { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
-.btn-play {
-  width: 48px; height: 48px; border-radius: 50%; border: none;
-  background: white; color: var(--purple); font-size: 20px;
-  cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  -webkit-tap-highlight-color: transparent;
+.mesh-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: 0.18;
+  animation: drift 18s ease-in-out infinite alternate;
 }
-.btn-play:active { transform: scale(0.95); }
-.volume-wrap { flex: 1; display: flex; align-items: center; gap: 8px; }
-.volume-wrap i { font-size: 16px; color: rgba(255,255,255,0.7); }
-input[type=range] { flex: 1; accent-color: white; }
-.vol-val { font-size: 13px; color: rgba(255,255,255,0.8); min-width: 30px; text-align: right; }
+.mesh-orb:nth-child(1) { width: 600px; height: 600px; background: #7c3aed; top: -200px; left: -150px; animation-delay: 0s; }
+.mesh-orb:nth-child(2) { width: 500px; height: 500px; background: #db2777; top: 30%; right: -180px; animation-delay: -6s; }
+.mesh-orb:nth-child(3) { width: 400px; height: 400px; background: #6366f1; bottom: 10%; left: 30%; animation-delay: -12s; }
+@keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(40px, 30px) scale(1.08); } }
 
-/* Section */
-.section-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 10px; }
+/* ─── NAV ───────────────────────────────────────────────────── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  background: rgba(8,8,16,0.7);
+  border-bottom: 0.5px solid var(--brd);
+  padding: 0 clamp(20px, 5vw, 80px);
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+.nav-logo {
+  width: 38px; height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #a855f7, #6366f1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 20px rgba(168,85,247,0.4);
+}
+.nav-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--txt);
+  letter-spacing: -0.5px;
+}
+.nav-links { display: flex; align-items: center; gap: 32px; }
+.nav-links a {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mut);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--txt); }
+.nav-cta {
+  padding: 9px 22px;
+  border-radius: 100px;
+  background: linear-gradient(135deg, #a855f7, #6366f1);
+  color: white !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  box-shadow: 0 4px 20px rgba(168,85,247,0.35);
+  transition: transform 0.15s, box-shadow 0.15s !important;
+}
+.nav-cta:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(168,85,247,0.45) !important; }
 
-/* Stations */
-.stations-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 8px; }
-.station-btn { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; cursor: pointer; text-align: left; position: relative; -webkit-tap-highlight-color: transparent; }
-.station-btn:active { opacity: 0.75; transform: scale(0.97); }
-.station-btn.active { border: 1.5px solid var(--purple); background: var(--purple-bg); }
-.station-btn.active .stn-name { color: var(--purple-dark); }
-.stn-emoji { font-size: 20px; margin-bottom: 5px; }
-.stn-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stn-freq { font-size: 11px; color: var(--muted); margin-top: 2px; }
-.stn-del { position: absolute; top: 6px; right: 7px; font-size: 13px; color: var(--hint); cursor: pointer; background: none; border: none; padding: 4px; display: none; }
-.station-btn.active .stn-del { display: block; }
+/* ─── WRAPPER ───────────────────────────────────────────────── */
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 5vw, 80px);
+  position: relative;
+  z-index: 1;
+}
 
-/* Tabs */
-.tabs { display: flex; gap: 3px; margin-bottom: 12px; background: var(--surface2); border-radius: var(--radius-md); padding: 3px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.tabs::-webkit-scrollbar { display: none; }
-.tab { flex: 1; min-width: 70px; padding: 7px 4px; font-size: 11px; font-weight: 500; border: none; background: transparent; border-radius: 6px; cursor: pointer; color: var(--muted); white-space: nowrap; -webkit-tap-highlight-color: transparent; }
-.tab.active { background: var(--surface); color: var(--text); border: 0.5px solid var(--border); }
+/* ─── HERO ──────────────────────────────────────────────────── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding-top: 68px;
+}
+.hero-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+  width: 100%;
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(192,132,252,0.1);
+  border: 0.5px solid rgba(192,132,252,0.3);
+  color: var(--acc);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 6px 16px;
+  border-radius: 100px;
+  margin-bottom: 28px;
+}
+.hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--acc); animation: blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
 
-/* Schedule */
-.schedule-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
-.sched-item { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; }
-.sched-ico { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
-.ico-alarm { background: var(--coral-bg); color: var(--coral); }
-.ico-sleep { background: var(--blue-bg); color: var(--blue); }
-.ico-timer { background: var(--amber-bg); color: var(--amber); }
-.sched-info { flex: 1; min-width: 0; }
-.sched-label { font-size: 14px; font-weight: 500; }
-.sched-detail { font-size: 12px; color: var(--muted); margin-top: 2px; }
-.sched-del { background: none; border: none; color: var(--hint); cursor: pointer; font-size: 16px; padding: 6px; -webkit-tap-highlight-color: transparent; }
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 5vw, 64px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -2px;
+  color: var(--txt);
+  margin-bottom: 24px;
+}
+h1 .highlight {
+  background: linear-gradient(135deg, #c084fc, #818cf8, #e879f9);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-sub {
+  font-size: 18px;
+  color: var(--mut);
+  line-height: 1.7;
+  margin-bottom: 40px;
+  max-width: 460px;
+  font-weight: 400;
+}
+.hero-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 32px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #a855f7, #6366f1);
+  color: white;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 8px 32px rgba(168,85,247,0.4);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(168,85,247,0.5); }
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 28px;
+  border-radius: 14px;
+  background: var(--s2);
+  border: 0.5px solid var(--brd);
+  color: var(--txt);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s, transform 0.15s;
+}
+.btn-secondary:hover { background: var(--s3); transform: translateY(-2px); }
 
-/* Toggle */
-.toggle { position: relative; width: 44px; height: 26px; flex-shrink: 0; }
-.toggle input { opacity: 0; width: 0; height: 0; }
-.toggler { position: absolute; inset: 0; background: var(--border2); border-radius: 13px; cursor: pointer; transition: background .2s; }
-.toggler:before { content: ''; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-.toggle input:checked + .toggler { background: var(--purple); }
-.toggle input:checked + .toggler:before { transform: translateX(18px); }
+/* ─── PHONE MOCKUP ──────────────────────────────────────────── */
+.phone-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+.phone-glow {
+  position: absolute;
+  width: 300px; height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(168,85,247,0.3), transparent 70%);
+  pointer-events: none;
+  animation: pulse-glow 3s ease-in-out infinite alternate;
+}
+@keyframes pulse-glow { from{opacity:0.5;transform:scale(1);} to{opacity:0.9;transform:scale(1.1);} }
+.phone {
+  width: 260px;
+  background: #0d0d18;
+  border-radius: 44px;
+  border: 8px solid #1a1a28;
+  box-shadow:
+    0 40px 80px rgba(0,0,0,0.7),
+    0 0 0 1px rgba(255,255,255,0.05),
+    inset 0 1px 0 rgba(255,255,255,0.08);
+  overflow: hidden;
+  position: relative;
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-12px);} }
+.phone-notch {
+  height: 36px;
+  background: #0d0d18;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4px;
+}
+.phone-notch-pill {
+  width: 90px; height: 24px;
+  background: #000;
+  border-radius: 12px;
+}
+.phone-screen {
+  background: #0d0d18;
+  padding: 0 12px 12px;
+}
+.ps-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 4px 14px;
+}
+.ps-logo {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: linear-gradient(135deg, #a855f7, #6366f1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+}
+.ps-title { font-family: var(--font-display); font-size: 14px; font-weight: 800; color: #f0eeff; }
+.ps-icon { width: 26px; height: 26px; border-radius: 8px; background: #1a1a2a; display: flex; align-items: center; justify-content: center; }
+.ps-icon i { font-size: 12px; color: #6b6b9a; }
+.ps-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.ps-tile {
+  border-radius: 12px;
+  padding: 10px;
+  background: #1a1a2a;
+  cursor: pointer;
+  transition: transform 0.15s;
+  border: 1px solid transparent;
+}
+.ps-tile.active { border-color: #a855f7; }
+.ps-tile:active { transform: scale(0.96); }
+.ps-tile-ico { width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; font-family: var(--font-display); margin-bottom: 6px; }
+.ps-tile-name { font-size: 9px; font-weight: 800; color: #f0eeff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-tile-sub { font-size: 8px; color: #6b6b9a; margin-top: 1px; }
+.ps-live { width: 5px; height: 5px; border-radius: 50%; background: #a855f7; float: right; margin-top: -14px; animation: blink 1.5s infinite; }
+.ps-bar {
+  background: #1a1a2a;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ps-bar-ico { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; flex-shrink: 0; }
+.ps-bar-info { flex: 1; min-width: 0; }
+.ps-bar-name { font-size: 10px; font-weight: 800; color: #f0eeff; }
+.ps-bar-sub { font-size: 8px; color: #6b6b9a; }
+.ps-play { width: 26px; height: 26px; border-radius: 50%; background: #a855f7; display: flex; align-items: center; justify-content: center; }
+.ps-play i { font-size: 11px; color: white; }
+.ps-bnav {
+  display: flex;
+  justify-content: space-around;
+  padding: 8px 0 4px;
+  border-top: 0.5px solid rgba(255,255,255,0.05);
+  margin-top: 8px;
+}
+.ps-ni { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ps-ni i { font-size: 16px; color: #6b6b9a; }
+.ps-ni.on i { color: #a855f7; }
+.ps-ni span { font-size: 7px; color: #6b6b9a; font-weight: 700; }
+.ps-ni.on span { color: #a855f7; }
 
-/* Buttons */
-.btn-add { width: 100%; border: 1px dashed var(--border2); background: transparent; border-radius: var(--radius-md); padding: 11px; font-size: 14px; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; -webkit-tap-highlight-color: transparent; }
-.btn-add:active { background: var(--surface2); }
+/* ─── STATS ─────────────────────────────────────────────────── */
+.stats {
+  display: flex;
+  gap: 40px;
+  margin-top: 48px;
+  padding-top: 48px;
+  border-top: 0.5px solid var(--brd);
+}
+.stat-item {}
+.stat-num {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--txt);
+  background: linear-gradient(135deg, #c084fc, #818cf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.stat-label { font-size: 13px; color: var(--mut); margin-top: 2px; }
 
-/* Modals */
-.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 100; align-items: flex-end; justify-content: center; }
-.modal-bg.open { display: flex; }
-.modal { background: var(--surface); border-radius: 20px 20px 0 0; padding: 8px 20px calc(20px + var(--safe-bottom)); width: 100%; max-height: 90vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.modal-handle { width: 40px; height: 4px; background: var(--border2); border-radius: 2px; margin: 8px auto 16px; }
-.modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
-.form-row { margin-bottom: 14px; }
-.form-row label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
-.form-row input, .form-row select { width: 100%; padding: 12px 14px; font-size: 16px; border: 0.5px solid var(--border2); border-radius: var(--radius-md); background: var(--bg); color: var(--text); -webkit-appearance: none; }
-.form-row input:focus, .form-row select:focus { outline: none; border-color: var(--purple); }
-.modal-btns { display: flex; gap: 10px; margin-top: 20px; }
-.modal-btns button { flex: 1; padding: 14px; font-size: 16px; border-radius: var(--radius-md); cursor: pointer; font-weight: 600; -webkit-tap-highlight-color: transparent; }
-.btn-cancel { background: var(--surface2); border: none; color: var(--text); }
-.btn-save { background: var(--purple); border: none; color: white; }
-.btn-save:active { background: var(--purple-dark); }
+/* ─── SECTION ───────────────────────────────────────────────── */
+section { padding: clamp(60px, 8vw, 120px) 0; }
+.section-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--acc);
+  margin-bottom: 16px;
+}
+h2 {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 900;
+  letter-spacing: -1.5px;
+  line-height: 1.1;
+  color: var(--txt);
+  margin-bottom: 16px;
+}
+.section-sub {
+  font-size: 17px;
+  color: var(--mut);
+  max-width: 540px;
+  line-height: 1.7;
+  margin-bottom: 60px;
+}
 
-/* Type selector */
-.type-row { display: flex; gap: 8px; margin-bottom: 16px; }
-.type-btn { flex: 1; padding: 10px 4px; font-size: 12px; border: 0.5px solid var(--border); border-radius: var(--radius-md); cursor: pointer; background: var(--surface2); color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 4px; -webkit-tap-highlight-color: transparent; }
-.type-btn i { font-size: 20px; }
-.type-btn.sel { background: var(--purple); color: white; border-color: var(--purple); }
+/* ─── FEATURES GRID ─────────────────────────────────────────── */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.feat-card {
+  background: var(--s1);
+  border-radius: var(--r);
+  border: 0.5px solid var(--brd);
+  padding: 28px;
+  transition: border-color 0.2s, transform 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.feat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.feat-card:hover { border-color: rgba(192,132,252,0.25); transform: translateY(-4px); }
+.feat-card:hover::before { opacity: 1; }
+.feat-card.c0::before { background: linear-gradient(90deg, #a855f7, #6366f1); }
+.feat-card.c1::before { background: linear-gradient(90deg, #ec4899, #f43f5e); }
+.feat-card.c2::before { background: linear-gradient(90deg, #34d399, #0ea5e9); }
+.feat-card.c3::before { background: linear-gradient(90deg, #fbbf24, #fb923c); }
+.feat-card.c4::before { background: linear-gradient(90deg, #818cf8, #c084fc); }
+.feat-card.c5::before { background: linear-gradient(90deg, #e879f9, #a855f7); }
 
-/* Days */
-.days-row { display: flex; gap: 5px; }
-.day-btn { flex: 1; padding: 8px 2px; font-size: 12px; font-weight: 500; border: 0.5px solid var(--border); border-radius: 6px; cursor: pointer; background: var(--surface2); color: var(--muted); text-align: center; -webkit-tap-highlight-color: transparent; }
-.day-btn.sel { background: var(--purple); color: white; border-color: var(--purple); }
+.feat-ico {
+  width: 48px; height: 48px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 20px;
+  font-size: 22px;
+}
+.feat-ico.c0 { background: rgba(168,85,247,0.15); color: #c084fc; }
+.feat-ico.c1 { background: rgba(236,72,153,0.15); color: #ec4899; }
+.feat-ico.c2 { background: rgba(52,211,153,0.15); color: #34d399; }
+.feat-ico.c3 { background: rgba(251,191,36,0.15); color: #fbbf24; }
+.feat-ico.c4 { background: rgba(129,140,248,0.15); color: #818cf8; }
+.feat-ico.c5 { background: rgba(232,121,249,0.15); color: #e879f9; }
 
-.empty { font-size: 14px; color: var(--muted); padding: 12px 0; }
+.feat-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--txt);
+  margin-bottom: 10px;
+}
+.feat-text { font-size: 14px; color: var(--mut); line-height: 1.65; }
 
-/* Toast */
-.toast { position: fixed; top: calc(20px + var(--safe-top)); left: 50%; transform: translateX(-50%); background: #1a1a18; color: white; padding: 12px 20px; border-radius: 50px; font-size: 14px; font-weight: 500; z-index: 200; display: none; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
+/* ─── HOW IT WORKS ──────────────────────────────────────────── */
+.how-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  counter-reset: steps;
+}
+.how-step {
+  position: relative;
+  padding-top: 16px;
+}
+.how-step::before {
+  counter-increment: steps;
+  content: "0" counter(steps);
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 900;
+  color: var(--s3);
+  line-height: 1;
+  display: block;
+  margin-bottom: 16px;
+}
+.how-step-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--txt);
+  margin-bottom: 8px;
+}
+.how-step-text { font-size: 13px; color: var(--mut); line-height: 1.6; }
+.how-connector {
+  position: absolute;
+  top: 34px; right: -12px;
+  width: 24px; height: 2px;
+  background: linear-gradient(90deg, var(--s3), transparent);
+}
 
-/* Spacer between sections */
-.spacer { height: 24px; }
+/* ─── SCHEDULE SHOWCASE ─────────────────────────────────────── */
+.schedule-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+.schedule-mockup {
+  background: var(--s1);
+  border-radius: 24px;
+  border: 0.5px solid var(--brd);
+  padding: 24px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+.sm-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.sm-title { font-family: var(--font-display); font-size: 18px; font-weight: 800; }
+.sm-btn { width: 30px; height: 30px; border-radius: 9px; background: var(--s2); display: flex; align-items: center; justify-content: center; }
+.sm-btn i { font-size: 14px; color: var(--mut); }
+.sm-card {
+  background: var(--s2);
+  border-radius: 14px;
+  border: 0.5px solid var(--brd);
+  padding: 16px;
+  margin-bottom: 10px;
+  transition: border-color 0.2s;
+}
+.sm-card:hover { border-color: rgba(192,132,252,0.3); }
+.sm-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.sm-card-ico { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; }
+.sm-card-info { flex: 1; }
+.sm-card-name { font-size: 13px; font-weight: 800; color: var(--txt); }
+.sm-card-st { font-size: 11px; color: var(--mut); margin-top: 1px; }
+.sm-toggle { width: 36px; height: 21px; border-radius: 11px; background: var(--acc); position: relative; cursor: pointer; }
+.sm-toggle::after { content: ''; position: absolute; top: 2.5px; right: 2.5px; width: 16px; height: 16px; border-radius: 50%; background: white; }
+.sm-toggle.off { background: var(--s3); }
+.sm-toggle.off::after { right: auto; left: 2.5px; }
+.sm-days { display: flex; gap: 5px; flex-wrap: wrap; }
+.sm-day { padding: 3px 8px; border-radius: 100px; font-size: 10px; font-weight: 800; }
+.sm-day.on { background: rgba(192,132,252,0.15); color: var(--acc); border: 0.5px solid rgba(192,132,252,0.3); }
+.sm-day.off { background: var(--s3); color: var(--mut); }
+.sm-time { padding: 3px 10px; border-radius: 100px; font-size: 10px; font-weight: 800; background: rgba(52,211,153,0.1); color: #34d399; border: 0.5px solid rgba(52,211,153,0.25); }
+.sm-time-end { padding: 3px 10px; border-radius: 100px; font-size: 10px; font-weight: 800; background: rgba(251,146,60,0.1); color: #fb923c; border: 0.5px solid rgba(251,146,60,0.25); }
+.sm-next { font-size: 11px; font-weight: 700; color: #34d399; margin-top: 8px; }
+.sm-next i { margin-right: 3px; }
+
+.schedule-copy h2 { margin-bottom: 20px; }
+.schedule-list { list-style: none; display: flex; flex-direction: column; gap: 16px; margin-top: 32px; }
+.schedule-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  font-size: 15px;
+  color: var(--mut);
+  line-height: 1.5;
+}
+.schedule-list .sli-ico {
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  background: rgba(192,132,252,0.12);
+  color: var(--acc);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ─── SLEEP SECTION ─────────────────────────────────────────── */
+.sleep-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+.sleep-copy { order: -1; }
+.sleep-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+}
+.sleep-orb-demo {
+  width: 180px; height: 180px;
+  border-radius: 50%;
+  background: var(--s2);
+  border: 2px solid var(--acc);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 40px rgba(192,132,252,0.2), 0 0 80px rgba(192,132,252,0.1);
+  animation: pulse-orb 3s ease-in-out infinite;
+}
+@keyframes pulse-orb { 0%,100%{box-shadow:0 0 40px rgba(192,132,252,0.2);} 50%{box-shadow:0 0 60px rgba(192,132,252,0.35);} }
+.sleep-orb-demo i { font-size: 36px; color: var(--acc); }
+.sleep-orb-demo .orb-time { font-family: var(--font-display); font-size: 28px; font-weight: 900; color: var(--txt); margin-top: 6px; }
+.sleep-orb-demo .orb-label { font-size: 11px; color: var(--mut); font-weight: 700; }
+.sleep-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.sleep-chip {
+  padding: 8px 16px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 800;
+  font-family: var(--font-display);
+  background: var(--s2);
+  border: 0.5px solid var(--brd);
+  color: var(--mut);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.sleep-chip.active { background: rgba(192,132,252,0.15); border-color: rgba(192,132,252,0.4); color: var(--acc); }
+.sleep-chip:hover { color: var(--txt); border-color: rgba(255,255,255,0.15); }
+
+/* ─── TESTIMONIALS ──────────────────────────────────────────── */
+.testi-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+.testi-card {
+  background: var(--s1);
+  border-radius: var(--r);
+  border: 0.5px solid var(--brd);
+  padding: 24px;
+}
+.testi-stars { color: var(--gold); font-size: 14px; margin-bottom: 14px; letter-spacing: 2px; }
+.testi-text { font-size: 14px; color: var(--mut); line-height: 1.7; margin-bottom: 16px; font-style: italic; }
+.testi-author { display: flex; align-items: center; gap: 10px; }
+.testi-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 900;
+  font-family: var(--font-display);
+}
+.testi-name { font-size: 13px; font-weight: 700; color: var(--txt); }
+.testi-loc { font-size: 11px; color: var(--mut); }
+
+/* ─── CTA SECTION ───────────────────────────────────────────── */
+.cta-section {
+  text-align: center;
+  padding: 100px 0 120px;
+}
+.cta-inner {
+  background: linear-gradient(135deg, rgba(168,85,247,0.12), rgba(99,102,241,0.08));
+  border: 0.5px solid rgba(192,132,252,0.2);
+  border-radius: 32px;
+  padding: 80px 40px;
+  position: relative;
+  overflow: hidden;
+}
+.cta-inner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(168,85,247,0.15), transparent 60%);
+}
+.cta-inner h2 { position: relative; z-index: 1; }
+.cta-inner p { position: relative; z-index: 1; font-size: 18px; color: var(--mut); margin: 16px auto 40px; max-width: 480px; }
+.cta-inner .hero-actions { justify-content: center; position: relative; z-index: 1; }
+.store-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px;
+  background: var(--txt);
+  color: #000;
+  border-radius: 14px;
+  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 15px;
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 20px rgba(255,255,255,0.15);
+}
+.store-badge:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(255,255,255,0.2); }
+.store-badge i { font-size: 22px; }
+
+/* ─── FOOTER ────────────────────────────────────────────────── */
+footer {
+  border-top: 0.5px solid var(--brd);
+  padding: 40px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.footer-left { display: flex; align-items: center; gap: 12px; }
+.footer-name { font-family: var(--font-display); font-weight: 800; color: var(--txt); font-size: 15px; }
+.footer-copy { font-size: 13px; color: var(--mut); }
+.footer-links { display: flex; gap: 24px; }
+.footer-links a { font-size: 13px; color: var(--mut); text-decoration: none; transition: color 0.2s; }
+.footer-links a:hover { color: var(--txt); }
+
+/* ─── RESPONSIVE ────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .hero-inner { grid-template-columns: 1fr; gap: 48px; }
+  .phone-wrap { order: -1; }
+  .phone { width: 220px; }
+  .features-grid { grid-template-columns: 1fr 1fr; }
+  .how-grid { grid-template-columns: 1fr 1fr; }
+  .schedule-wrap, .sleep-grid { grid-template-columns: 1fr; }
+  .sleep-copy { order: 0; }
+  .testi-grid { grid-template-columns: 1fr; }
+  .stats { gap: 24px; }
+  nav .nav-links { display: none; }
+}
+@media (max-width: 560px) {
+  .features-grid { grid-template-columns: 1fr; }
+  .how-grid { grid-template-columns: 1fr; }
+  .stats { flex-direction: column; gap: 16px; }
+  .cta-inner { padding: 48px 24px; }
+  footer { flex-direction: column; text-align: center; }
+  .hero-actions { flex-direction: column; align-items: stretch; text-align: center; }
+  .btn-primary, .btn-secondary { justify-content: center; }
+}
+
+/* ─── SCROLL ANIMATIONS ─────────────────────────────────────── */
+.fade-in {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.fade-in.visible { opacity: 1; transform: translateY(0); }
 </style>
 </head>
 <body>
 
-<div class="toast" id="toast"></div>
-
-<!-- iOS Install Banner -->
-<div class="install-banner" id="installBanner">
-  <button class="install-banner-close" onclick="dismissBanner()" aria-label="Cerrar">✕</button>
-  <div class="install-banner-title">📲 Instalar en el iPhone</div>
-  <div class="install-banner-steps">
-    1. Toca el botón <strong>Compartir</strong> (□↑) abajo en Safari<br>
-    2. Selecciona <strong>"Añadir a pantalla de inicio"</strong><br>
-    3. Toca <strong>Añadir</strong> — ¡y ya tienes la app!
-  </div>
+<div class="mesh">
+  <div class="mesh-orb"></div>
+  <div class="mesh-orb"></div>
+  <div class="mesh-orb"></div>
 </div>
 
-<div class="header">
-  <h1>📻 Mi Radio</h1>
-  <div class="now-playing">
-    <div class="station-icon" id="nowIcon">📻</div>
-    <div class="station-info">
-      <div class="station-name" id="nowName">Selecciona una emisora</div>
-      <div class="station-freq" id="nowFreq">Toca cualquier emisora para empezar</div>
-      <span class="playing-badge" id="playBadge" style="display:none"><span class="pulse"></span> En emisión</span>
-    </div>
+<!-- NAV -->
+<nav>
+  <a class="nav-brand" href="#">
+    <div class="nav-logo">📻</div>
+    <span class="nav-name">RadioNoche</span>
+  </a>
+  <div class="nav-links">
+    <a href="#features">Funciones</a>
+    <a href="#programas">Programas</a>
+    <a href="#temporizador">Temporizador</a>
+    <a href="#" class="nav-cta">Descargar gratis</a>
   </div>
-  <div class="controls">
-    <button class="btn-play" id="btnPlay" aria-label="Reproducir/Pausar">
-      <i class="ti ti-player-play"></i>
-    </button>
-    <div class="volume-wrap">
-      <i class="ti ti-volume" aria-hidden="true"></i>
-      <input type="range" min="0" max="100" value="80" step="1" id="volSlider" aria-label="Volumen">
-      <span class="vol-val" id="volVal">80%</span>
-    </div>
-  </div>
-</div>
+</nav>
 
-<div class="app">
-  <p class="section-title">Mis emisoras <span id="countLabel" style="font-weight:400; color:var(--hint)"></span></p>
-  <div class="stations-grid" id="stationsGrid"></div>
-  <button class="btn-add" id="btnAddStation"><i class="ti ti-plus"></i> Añadir emisora</button>
-
-  <div class="spacer"></div>
-  <p class="section-title">Programación</p>
-  <div class="tabs">
-    <button class="tab active" data-f="all" onclick="filterSched('all',this)">Todas</button>
-    <button class="tab" data-f="alarm" onclick="filterSched('alarm',this)">⏰ Despertar</button>
-    <button class="tab" data-f="sleep" onclick="filterSched('sleep',this)">🌙 Dormirse</button>
-    <button class="tab" data-f="timer" onclick="filterSched('timer',this)">⏱ Temporizador</button>
-  </div>
-  <div class="schedule-list" id="schedList"></div>
-  <button class="btn-add" id="btnAddSched"><i class="ti ti-plus"></i> Nueva programación</button>
-</div>
-
-<!-- Station modal -->
-<div class="modal-bg" id="stationModal">
-  <div class="modal">
-    <div class="modal-handle"></div>
-    <h3 id="stnModalTitle">Nueva emisora</h3>
-    <div class="form-row"><label>Nombre</label><input type="text" id="stnName" placeholder="Ej: Cadena 100" autocomplete="off"></div>
-    <div class="form-row"><label>Descripción</label><input type="text" id="stnFreq" placeholder="Ej: 99.5 FM · Pop" autocomplete="off"></div>
-    <div class="form-row"><label>URL del stream</label><input type="url" id="stnUrl" placeholder="https://stream..." autocomplete="off" inputmode="url"></div>
-    <div class="form-row"><label>Emoji</label><input type="text" id="stnEmoji" maxlength="2" placeholder="📻" style="width:70px; font-size:22px; text-align:center;"></div>
-    <div class="modal-btns">
-      <button class="btn-cancel" onclick="closeModal('stationModal')">Cancelar</button>
-      <button class="btn-save" onclick="saveStation()">Guardar</button>
-    </div>
-  </div>
-</div>
-
-<!-- Schedule modal -->
-<div class="modal-bg" id="schedModal">
-  <div class="modal">
-    <div class="modal-handle"></div>
-    <h3>Nueva programación</h3>
-    <div class="type-row">
-      <button class="type-btn sel" data-t="alarm" onclick="selType(this)"><i class="ti ti-alarm"></i>Despertar</button>
-      <button class="type-btn" data-t="sleep" onclick="selType(this)"><i class="ti ti-moon"></i>Dormirse</button>
-      <button class="type-btn" data-t="timer" onclick="selType(this)"><i class="ti ti-clock"></i>Temporizador</button>
-    </div>
-    <div class="form-row"><label>Hora</label><input type="time" id="schedTime" value="07:00"></div>
-    <div class="form-row" id="schedStationRow"><label>Emisora</label><select id="schedStation"></select></div>
-    <div class="form-row" id="schedDurRow" style="display:none"><label>Apagar tras (minutos)</label><input type="number" id="schedDur" min="5" max="300" value="30" inputmode="numeric"></div>
-    <div class="form-row">
-      <label>Días de la semana</label>
-      <div class="days-row" id="daysRow">
-        <button class="day-btn sel" data-d="1">L</button>
-        <button class="day-btn sel" data-d="2">M</button>
-        <button class="day-btn sel" data-d="3">X</button>
-        <button class="day-btn sel" data-d="4">J</button>
-        <button class="day-btn sel" data-d="5">V</button>
-        <button class="day-btn" data-d="6">S</button>
-        <button class="day-btn" data-d="0">D</button>
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-badge fade-in"><div class="dot"></div>Disponible para iPhone</div>
+        <h1 class="fade-in">La radio que <span class="highlight">nunca duerme.</span> Tú sí puedes.</h1>
+        <p class="hero-sub fade-in">Tus 12 emisoras favoritas, programación inteligente de programas, despertador y temporizador de sueño. Todo en una app diseñada para el iPhone 15.</p>
+        <div class="hero-actions fade-in">
+          <a href="#" class="btn-primary"><i class="ti ti-brand-apple"></i>Descargar en App Store</a>
+          <a href="#features" class="btn-secondary"><i class="ti ti-arrow-down"></i>Ver funciones</a>
+        </div>
+        <div class="stats fade-in">
+          <div class="stat-item"><div class="stat-num">12</div><div class="stat-label">Emisoras guardadas</div></div>
+          <div class="stat-item"><div class="stat-num">∞</div><div class="stat-label">Programas favoritos</div></div>
+          <div class="stat-item"><div class="stat-num">4.9★</div><div class="stat-label">Valoración media</div></div>
+        </div>
+      </div>
+      <div class="phone-wrap fade-in">
+        <div class="phone-glow"></div>
+        <div class="phone">
+          <div class="phone-notch"><div class="phone-notch-pill"></div></div>
+          <div class="phone-screen">
+            <div class="ps-top">
+              <div class="ps-logo">📻</div>
+              <div class="ps-title">Mis emisoras</div>
+              <div class="ps-icon"><i class="ti ti-plus"></i></div>
+            </div>
+            <div class="ps-grid">
+              <div class="ps-tile active">
+                <div class="ps-live"></div>
+                <div class="ps-tile-ico" style="background:rgba(168,85,247,.18);color:#a855f7;">40</div>
+                <div class="ps-tile-name">Los 40</div>
+                <div class="ps-tile-sub">103.7 FM · Pop</div>
+              </div>
+              <div class="ps-tile">
+                <div class="ps-tile-ico" style="background:rgba(129,140,248,.18);color:#818cf8;">SER</div>
+                <div class="ps-tile-name">Cadena SER</div>
+                <div class="ps-tile-sub">105.4 FM · News</div>
+              </div>
+              <div class="ps-tile">
+                <div class="ps-tile-ico" style="background:rgba(251,146,60,.18);color:#fb923c;">M80</div>
+                <div class="ps-tile-name">M80 Radio</div>
+                <div class="ps-tile-sub">92.9 FM · Rock</div>
+              </div>
+              <div class="ps-tile">
+                <div class="ps-tile-ico" style="background:rgba(236,72,153,.18);color:#ec4899;">KFM</div>
+                <div class="ps-tile-name">Kiss FM</div>
+                <div class="ps-tile-sub">102.7 FM · Electro</div>
+              </div>
+            </div>
+            <div class="ps-bar">
+              <div class="ps-bar-ico" style="background:rgba(168,85,247,.18);color:#a855f7;">40</div>
+              <div class="ps-bar-info">
+                <div class="ps-bar-name">Los 40 Principales</div>
+                <div class="ps-bar-sub">En directo · Pop</div>
+              </div>
+              <div class="ps-play"><i class="ti ti-player-pause"></i></div>
+            </div>
+            <div class="ps-bnav">
+              <div class="ps-ni on"><i class="ti ti-radio"></i><span>Radio</span></div>
+              <div class="ps-ni"><i class="ti ti-calendar-event"></i><span>Programas</span></div>
+              <div class="ps-ni"><i class="ti ti-alarm"></i><span>Alarmas</span></div>
+              <div class="ps-ni"><i class="ti ti-moon"></i><span>Timer</span></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-    <div class="modal-btns">
-      <button class="btn-cancel" onclick="closeModal('schedModal')">Cancelar</button>
-      <button class="btn-save" onclick="saveSched()">Guardar</button>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="wrap">
+    <div class="section-tag fade-in">Funciones</div>
+    <h2 class="fade-in">Todo lo que necesitas<br/>en una sola app.</h2>
+    <p class="section-sub fade-in">Diseñada para quienes viven la radio con intensidad. Cada función pensada hasta el último detalle.</p>
+    <div class="features-grid">
+      <div class="feat-card c0 fade-in">
+        <div class="feat-ico c0"><i class="ti ti-radio"></i></div>
+        <div class="feat-title">12 emisoras favoritas</div>
+        <div class="feat-text">Guarda hasta 12 emisoras en tu cuadrícula personal. Accede a cualquiera con un solo toque. Búsqueda instantánea por nombre, frecuencia o género.</div>
+      </div>
+      <div class="feat-card c1 fade-in">
+        <div class="feat-ico c1"><i class="ti ti-calendar-event"></i></div>
+        <div class="feat-title">Programación de programas</div>
+        <div class="feat-text">¿"Sucedió una noche" de madrugada? Programa el encendido y apagado automático para no perderte ningún programa. Se repite cada semana.</div>
+      </div>
+      <div class="feat-card c2 fade-in">
+        <div class="feat-ico c2"><i class="ti ti-alarm"></i></div>
+        <div class="feat-title">Despertador con radio</div>
+        <div class="feat-text">Despiértate con tu emisora favorita. Programa diferentes alarmas para distintos días de la semana. También puedes programar el apagado automático.</div>
+      </div>
+      <div class="feat-card c3 fade-in">
+        <div class="feat-ico c3"><i class="ti ti-moon"></i></div>
+        <div class="feat-title">Temporizador de sueño</div>
+        <div class="feat-text">Duerme con la radio y que se apague sola. Elige entre 15, 30, 45, 60 o 90 minutos. Tu sueño no se interrumpirá.</div>
+      </div>
+      <div class="feat-card c4 fade-in">
+        <div class="feat-ico c4"><i class="ti ti-search"></i></div>
+        <div class="feat-title">Búsqueda inteligente</div>
+        <div class="feat-text">Busca emisoras por nombre, frecuencia o género en tiempo real. Encuentra rápidamente lo que escuchas sin tener que desplazarte.</div>
+      </div>
+      <div class="feat-card c5 fade-in">
+        <div class="feat-ico c5"><i class="ti ti-music"></i></div>
+        <div class="feat-title">Reproductor elegante</div>
+        <div class="feat-text">Vinilo animado, controles de volumen, bocadillo "En directo" y control desde la pantalla de bloqueo e integración con AirPlay y Bluetooth.</div>
+      </div>
     </div>
   </div>
-</div>
+</section>
+
+<!-- SCHEDULE SHOWCASE -->
+<section id="programas">
+  <div class="wrap">
+    <div class="schedule-wrap">
+      <div class="schedule-mockup fade-in">
+        <div class="sm-header">
+          <span class="sm-title">Programas</span>
+          <div class="sm-btn"><i class="ti ti-plus"></i></div>
+        </div>
+        <div class="sm-card">
+          <div class="sm-card-head">
+            <div class="sm-card-ico" style="background:rgba(129,140,248,.18);color:#818cf8;">SN</div>
+            <div class="sm-card-info">
+              <div class="sm-card-name">Sucedió una noche</div>
+              <div class="sm-card-st">Cadena SER · Cine clásico</div>
+            </div>
+            <div class="sm-toggle"></div>
+          </div>
+          <div class="sm-days">
+            <span class="sm-day on">D</span>
+            <span class="sm-time"><i class="ti ti-player-play" style="font-size:9px;margin-right:2px;"></i>04:00</span>
+            <span class="sm-time-end"><i class="ti ti-player-stop" style="font-size:9px;margin-right:2px;"></i>05:00</span>
+          </div>
+          <div class="sm-next"><i class="ti ti-clock" style="font-size:10px;"></i> Próxima: dom. 04:00</div>
+        </div>
+        <div class="sm-card">
+          <div class="sm-card-head">
+            <div class="sm-card-ico" style="background:rgba(168,85,247,.18);color:#a855f7;">AV</div>
+            <div class="sm-card-info">
+              <div class="sm-card-name">A vivir que son dos días</div>
+              <div class="sm-card-st">Cadena SER · Magazine</div>
+            </div>
+            <div class="sm-toggle"></div>
+          </div>
+          <div class="sm-days">
+            <span class="sm-day on">S</span><span class="sm-day on">D</span>
+            <span class="sm-time"><i class="ti ti-player-play" style="font-size:9px;margin-right:2px;"></i>08:00</span>
+            <span class="sm-time-end"><i class="ti ti-player-stop" style="font-size:9px;margin-right:2px;"></i>12:00</span>
+          </div>
+          <div class="sm-next"><i class="ti ti-clock" style="font-size:10px;"></i> Próxima: sáb. 08:00</div>
+        </div>
+        <div class="sm-card" style="opacity:0.5;">
+          <div class="sm-card-head">
+            <div class="sm-card-ico" style="background:rgba(251,146,60,.18);color:#fb923c;">EL</div>
+            <div class="sm-card-info">
+              <div class="sm-card-name">El Larguero</div>
+              <div class="sm-card-st">Cadena SER · Deporte</div>
+            </div>
+            <div class="sm-toggle off"></div>
+          </div>
+          <div class="sm-days">
+            <span class="sm-day on">L</span><span class="sm-day on">M</span><span class="sm-day on">X</span><span class="sm-day on">J</span><span class="sm-day on">V</span>
+            <span class="sm-time">00:00</span><span class="sm-time-end">01:30</span>
+          </div>
+        </div>
+      </div>
+      <div class="schedule-copy fade-in">
+        <div class="section-tag">Programación</div>
+        <h2>Nunca más te pierdas un programa.</h2>
+        <p style="color:var(--mut);font-size:16px;line-height:1.7;">Programa tus programas favoritos con hora de inicio y fin, los días que se emiten, y la emisora. La app enciende la radio automáticamente y la apaga cuando termina.</p>
+        <ul class="schedule-list">
+          <li>
+            <div class="sli-ico"><i class="ti ti-calendar-repeat"></i></div>
+            <div>Repetición semanal automática — configúralo una vez y olvídate.</div>
+          </li>
+          <li>
+            <div class="sli-ico"><i class="ti ti-bell"></i></div>
+            <div>Notificación 2 minutos antes del inicio para que estés listo.</div>
+          </li>
+          <li>
+            <div class="sli-ico"><i class="ti ti-player-stop"></i></div>
+            <div>Apagado automático al finalizar el programa. Silencio cuando toca.</div>
+          </li>
+          <li>
+            <div class="sli-ico"><i class="ti ti-toggle-right"></i></div>
+            <div>Activa o desactiva cada programa sin borrarlo. Control total.</div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section>
+  <div class="wrap">
+    <div class="section-tag fade-in">¿Cómo funciona?</div>
+    <h2 class="fade-in">En cuatro pasos.</h2>
+    <p class="section-sub fade-in">Empieza a escuchar en menos de un minuto.</p>
+    <div class="how-grid">
+      <div class="how-step fade-in">
+        <div class="how-connector"></div>
+        <div class="how-step-title">Añade tus emisoras</div>
+        <div class="how-step-text">Introduce el nombre, frecuencia y URL del stream. Puedes guardar hasta 12 en tu cuadrícula personal.</div>
+      </div>
+      <div class="how-step fade-in">
+        <div class="how-connector"></div>
+        <div class="how-step-title">Toca y escucha</div>
+        <div class="how-step-text">Un toque y la emisora empieza a sonar. Controla el volumen desde la app o desde la pantalla de bloqueo.</div>
+      </div>
+      <div class="how-step fade-in">
+        <div class="how-connector"></div>
+        <div class="how-step-title">Programa tus favoritos</div>
+        <div class="how-step-text">Añade tus programas con horario y días. La app los encenderá y apagará automáticamente cada semana.</div>
+      </div>
+      <div class="how-step fade-in">
+        <div class="how-step-title">Duerme tranquilo</div>
+        <div class="how-step-text">Activa el temporizador y duerme con tu música. La radio se apagará sola al tiempo que hayas elegido.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLEEP SECTION -->
+<section id="temporizador">
+  <div class="wrap">
+    <div class="sleep-grid">
+      <div class="sleep-copy fade-in">
+        <div class="section-tag">Temporizador de sueño</div>
+        <h2>Duerme con<br/>tu radio favorita.</h2>
+        <p style="color:var(--mut);font-size:16px;line-height:1.7;margin-bottom:24px;">Activa el temporizador y la app apagará la radio automáticamente. No hace falta que te preocupes de nada más.</p>
+        <ul class="schedule-list">
+          <li><div class="sli-ico"><i class="ti ti-moon"></i></div><div>5 duraciones: 15, 30, 45, 60 y 90 minutos.</div></li>
+          <li><div class="sli-ico"><i class="ti ti-bell-off"></i></div><div>Sin alarmas ni ruidos al apagarse. Solo silencio.</div></li>
+          <li><div class="sli-ico"><i class="ti ti-x"></i></div><div>Cancela el temporizador en cualquier momento.</div></li>
+        </ul>
+      </div>
+      <div class="sleep-visual fade-in">
+        <div class="sleep-orb-demo">
+          <i class="ti ti-moon"></i>
+          <div class="orb-time">30 min</div>
+          <div class="orb-label">Apagando en...</div>
+        </div>
+        <div class="sleep-chips">
+          <div class="sleep-chip">15 min</div>
+          <div class="sleep-chip active">30 min</div>
+          <div class="sleep-chip">45 min</div>
+          <div class="sleep-chip">1 hora</div>
+          <div class="sleep-chip">90 min</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section>
+  <div class="wrap">
+    <div class="section-tag fade-in">Opiniones</div>
+    <h2 class="fade-in">Lo que dicen<br/>quienes la usan.</h2>
+    <p class="section-sub fade-in">Radioescuchas de toda España ya no se pierden ni un programa.</p>
+    <div class="testi-grid">
+      <div class="testi-card fade-in">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">"Por fin una app que me deja programar 'Sucedió una noche'. Se enciende sola a las 4 de la madrugada y se apaga a las 5. Perfecta."</p>
+        <div class="testi-author">
+          <div class="testi-avatar" style="background:rgba(168,85,247,.2);color:#a855f7;">MA</div>
+          <div><div class="testi-name">María A.</div><div class="testi-loc">Madrid</div></div>
+        </div>
+      </div>
+      <div class="testi-card fade-in">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">"El diseño es precioso. Me gusta mucho que pueda tener mis 12 emisoras favoritas de un vistazo. El temporizador de sueño es esencial para mí."</p>
+        <div class="testi-author">
+          <div class="testi-avatar" style="background:rgba(52,211,153,.2);color:#34d399;">JL</div>
+          <div><div class="testi-name">Jordi L.</div><div class="testi-loc">Barcelona</div></div>
+        </div>
+      </div>
+      <div class="testi-card fade-in">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">"Uso el despertador de radio cada mañana de lunes a viernes. Me despierto con Los 40 y es mucho más agradable que cualquier tono de alarma."</p>
+        <div class="testi-author">
+          <div class="testi-avatar" style="background:rgba(251,191,36,.2);color:#fbbf24;">CR</div>
+          <div><div class="testi-name">Carmen R.</div><div class="testi-loc">Valencia</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="wrap">
+    <div class="cta-inner fade-in">
+      <h2>Tu radio.<br/>Tu horario.<br/>Tu app.</h2>
+      <p>Descarga RadioNoche gratis y empieza a escuchar la radio como nunca antes en tu iPhone 15.</p>
+      <div class="hero-actions">
+        <a href="#" class="store-badge"><i class="ti ti-brand-apple"></i>App Store — Gratis</a>
+        <a href="https://github.com" class="btn-secondary"><i class="ti ti-brand-github"></i>Ver en GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="wrap">
+  <div class="footer-left">
+    <div class="nav-logo" style="width:32px;height:32px;border-radius:10px;font-size:15px;">📻</div>
+    <div>
+      <div class="footer-name">RadioNoche</div>
+      <div class="footer-copy">© 2025 · Hecho con ❤️ para iPhone</div>
+    </div>
+  </div>
+  <div class="footer-links">
+    <a href="#">Privacidad</a>
+    <a href="#">Soporte</a>
+    <a href="https://github.com">GitHub</a>
+    <a href="#">Contacto</a>
+  </div>
+</footer>
 
 <script>
-// ── Service Worker ──────────────────────────────────────────────────
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
-
-// ── iOS install banner ───────────────────────────────────────────────
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-const isStandalone = window.navigator.standalone === true;
-const bannerDismissed = localStorage.getItem('bannerDismissed');
-if (isIOS && !isStandalone && !bannerDismissed) {
-  document.getElementById('installBanner').classList.add('show');
-}
-function dismissBanner() {
-  document.getElementById('installBanner').classList.remove('show');
-  localStorage.setItem('bannerDismissed', '1');
-}
-
-// ── Data ─────────────────────────────────────────────────────────────
-const DEFAULT_STATIONS = [
-  {id:1, name:'Los 40 Principales', freq:'103.0 FM · Pop / Hits', emoji:'🎵', url:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3'},
-  {id:2, name:'Cadena 100', freq:'99.5 FM · Pop', emoji:'🎶', url:'https://playerservices.streamtheworld.com/api/livestream-redirect/CADENA100AAC.mp3'},
-  {id:3, name:'Cadena SER', freq:'105.4 FM · Noticias', emoji:'📰', url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SER.mp3'},
-  {id:4, name:'Radio 1 RNE', freq:'88.2 FM · Cultura', emoji:'🏛️', url:'https://dispatcher.rndfnk.com/rne/rne_r1/live/mp3/mid'},
-  {id:5, name:'Europa FM', freq:'101.6 FM · Dance', emoji:'🎧', url:'https://playerservices.streamtheworld.com/api/livestream-redirect/EUROPA_FM_SC.mp3'},
-  {id:6, name:'Radio Olé', freq:'104.0 FM · Flamenco', emoji:'💃', url:'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIOOLE_SC.mp3'},
-];
-const DEFAULT_SCHEDS = [
-  {id:101, type:'alarm', time:'07:30', stationId:1, days:[1,2,3,4,5], enabled:false},
-  {id:102, type:'sleep', time:'23:00', stationId:2, days:[0,1,2,3,4,5,6], enabled:false},
-  {id:103, type:'timer', time:'22:00', stationId:5, duration:45, days:[5,6], enabled:false},
-];
-
-let stations = JSON.parse(localStorage.getItem('mradio_stations') || 'null') || DEFAULT_STATIONS;
-let scheds   = JSON.parse(localStorage.getItem('mradio_scheds')   || 'null') || DEFAULT_SCHEDS;
-let activeId = null, playing = false, audio = null;
-let editStnId = null, selType_ = 'alarm', selDays = [1,2,3,4,5];
-let schedFilter = 'all', timerHandle = null;
-
-function persist() {
-  try {
-    localStorage.setItem('mradio_stations', JSON.stringify(stations));
-    localStorage.setItem('mradio_scheds',   JSON.stringify(scheds));
-  } catch(e) {}
-}
-
-// ── Toast ─────────────────────────────────────────────────────────────
-let toastTimer = null;
-function showToast(msg, ms) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.style.display = 'block';
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.style.display = 'none', ms || 4000);
-}
-
-// ── Audio ─────────────────────────────────────────────────────────────
-function startAudio(s) {
-  stopAudio();
-  if (!s || !s.url) { showToast('⚠️ Esta emisora no tiene URL configurada'); return; }
-  audio = new Audio();
-  audio.src = s.url;
-  audio.volume = parseInt(document.getElementById('volSlider').value) / 100;
-  audio.addEventListener('playing', () => {
-    playing = true;
-    document.getElementById('btnPlay').innerHTML = '<i class="ti ti-player-pause"></i>';
-    document.getElementById('playBadge').style.display = 'inline-flex';
-  });
-  audio.addEventListener('error', () => showToast('⚠️ No se pudo conectar a la emisora'));
-  audio.play().catch(() => {});
-}
-
-function stopAudio() {
-  if (audio) { try { audio.pause(); } catch(e) {} audio = null; }
-  playing = false;
-  document.getElementById('btnPlay').innerHTML = '<i class="ti ti-player-play"></i>';
-  document.getElementById('playBadge').style.display = 'none';
-  if (timerHandle) { clearTimeout(timerHandle); timerHandle = null; }
-}
-
-// ── Stations ──────────────────────────────────────────────────────────
-function renderStations() {
-  const g = document.getElementById('stationsGrid');
-  g.innerHTML = '';
-  document.getElementById('countLabel').textContent = stations.length + '/12';
-  stations.forEach(s => {
-    const d = document.createElement('div');
-    d.className = 'station-btn' + (s.id === activeId ? ' active' : '');
-    d.innerHTML = `<button class="stn-del" onclick="delStation(event,${s.id})" aria-label="Eliminar"><i class="ti ti-x"></i></button><div class="stn-emoji">${s.emoji || '📻'}</div><div class="stn-name">${s.name}</div><div class="stn-freq">${s.freq}</div>`;
-    d.addEventListener('click', e => { if (!e.target.closest('.stn-del')) pickStation(s.id); });
-    g.appendChild(d);
-  });
-}
-
-function pickStation(id) {
-  const s = stations.find(x => x.id === id);
-  if (!s) return;
-  activeId = id;
-  document.getElementById('nowIcon').textContent = s.emoji || '📻';
-  document.getElementById('nowName').textContent = s.name;
-  document.getElementById('nowFreq').textContent = s.freq;
-  startAudio(s);
-  renderStations();
-}
-
-function delStation(e, id) {
-  e.stopPropagation();
-  if (!confirm('¿Eliminar esta emisora?')) return;
-  stations = stations.filter(x => x.id !== id);
-  if (activeId === id) { stopAudio(); activeId = null; document.getElementById('nowName').textContent = 'Selecciona una emisora'; document.getElementById('nowFreq').textContent = 'Toca cualquier emisora para empezar'; }
-  persist(); renderStations();
-}
-
-document.getElementById('btnPlay').addEventListener('click', () => {
-  if (playing) { stopAudio(); }
-  else { const s = stations.find(x => x.id === activeId); if (s) startAudio(s); else showToast('Selecciona una emisora primero'); }
-});
-
-document.getElementById('volSlider').addEventListener('input', function() {
-  document.getElementById('volVal').textContent = this.value + '%';
-  if (audio) audio.volume = this.value / 100;
-});
-
-document.getElementById('btnAddStation').addEventListener('click', () => {
-  if (stations.length >= 12) { showToast('Límite de 12 emisoras alcanzado'); return; }
-  editStnId = null;
-  document.getElementById('stnModalTitle').textContent = 'Nueva emisora';
-  ['stnName','stnFreq','stnUrl'].forEach(i => document.getElementById(i).value = '');
-  document.getElementById('stnEmoji').value = '';
-  document.getElementById('stationModal').classList.add('open');
-});
-
-function saveStation() {
-  const name = document.getElementById('stnName').value.trim();
-  if (!name) { showToast('El nombre es obligatorio'); return; }
-  const obj = { id: editStnId || Date.now(), name, freq: document.getElementById('stnFreq').value.trim(), url: document.getElementById('stnUrl').value.trim(), emoji: document.getElementById('stnEmoji').value.trim() || '📻' };
-  if (editStnId) { const i = stations.findIndex(x => x.id === editStnId); stations[i] = obj; } else stations.push(obj);
-  persist(); renderStations(); updateStationSelect(); closeModal('stationModal');
-}
-
-// ── Schedules ──────────────────────────────────────────────────────────
-const DAY_NAMES = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-function daysLabel(days) {
-  if (!days || !days.length) return 'Sin repetición';
-  const s = [...days].sort((a,b) => a-b);
-  if (s.length === 7) return 'Todos los días';
-  if (JSON.stringify(s) === JSON.stringify([1,2,3,4,5])) return 'Lun – Vie';
-  if (JSON.stringify(s) === JSON.stringify([0,6])) return 'Fin de semana';
-  return s.map(d => DAY_NAMES[d]).join(', ');
-}
-
-const TYPE_META = {
-  alarm: {icon:'ti-alarm', cls:'ico-alarm', lbl:'Despertador'},
-  sleep: {icon:'ti-moon',  cls:'ico-sleep', lbl:'Apagar radio'},
-  timer: {icon:'ti-clock', cls:'ico-timer', lbl:'Temporizador'},
-};
-
-function renderScheds() {
-  const list = document.getElementById('schedList');
-  const items = schedFilter === 'all' ? scheds : scheds.filter(s => s.type === schedFilter);
-  list.innerHTML = '';
-  if (!items.length) { list.innerHTML = '<p class="empty">Sin programaciones en esta categoría.</p>'; return; }
-  items.forEach(s => {
-    const meta = TYPE_META[s.type];
-    const st   = stations.find(x => x.id === s.stationId);
-    const stName = st ? st.name : '—';
-    let detail = '';
-    if (s.type === 'alarm') detail = `${stName} · ${daysLabel(s.days)}`;
-    else if (s.type === 'sleep') detail = `Apagar a las ${s.time} · ${daysLabel(s.days)}`;
-    else detail = `Apagar tras ${s.duration || 30} min · ${daysLabel(s.days)}`;
-    const div = document.createElement('div');
-    div.className = 'sched-item';
-    div.innerHTML = `
-      <div class="sched-ico ${meta.cls}"><i class="ti ${meta.icon}"></i></div>
-      <div class="sched-info">
-        <div class="sched-label">${meta.lbl} · ${s.time}</div>
-        <div class="sched-detail">${detail}</div>
-      </div>
-      <button class="sched-del" onclick="delSched(${s.id})" aria-label="Eliminar"><i class="ti ti-trash"></i></button>
-      <label class="toggle" aria-label="Activar">
-        <input type="checkbox" ${s.enabled ? 'checked' : ''} onchange="toggleSched(${s.id},this.checked)">
-        <span class="toggler"></span>
-      </label>`;
-    list.appendChild(div);
-  });
-}
-
-function filterSched(f, btn) {
-  schedFilter = f;
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
-  renderScheds();
-}
-function toggleSched(id, val) { const s = scheds.find(x => x.id === id); if (s) { s.enabled = val; persist(); } }
-function delSched(id) { scheds = scheds.filter(x => x.id !== id); persist(); renderScheds(); }
-
-function updateStationSelect() {
-  document.getElementById('schedStation').innerHTML = stations.map(s => `<option value="${s.id}">${s.emoji || '📻'} ${s.name}</option>`).join('');
-}
-
-function selType(btn) {
-  selType_ = btn.dataset.t;
-  document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('sel', b === btn));
-  document.getElementById('schedDurRow').style.display = selType_ === 'timer' ? '' : 'none';
-  document.getElementById('schedStationRow').style.display = selType_ === 'sleep' ? 'none' : '';
-}
-
-document.querySelectorAll('#daysRow .day-btn').forEach(b => {
-  b.addEventListener('click', () => {
-    b.classList.toggle('sel');
-    selDays = [...document.querySelectorAll('#daysRow .day-btn.sel')].map(x => parseInt(x.dataset.d));
-  });
-});
-
-document.getElementById('btnAddSched').addEventListener('click', () => {
-  updateStationSelect();
-  selType_ = 'alarm'; selDays = [1,2,3,4,5];
-  document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('sel', b.dataset.t === 'alarm'));
-  document.querySelectorAll('#daysRow .day-btn').forEach(b => b.classList.toggle('sel', [1,2,3,4,5].includes(parseInt(b.dataset.d))));
-  document.getElementById('schedTime').value = '07:00';
-  document.getElementById('schedDurRow').style.display = 'none';
-  document.getElementById('schedStationRow').style.display = '';
-  document.getElementById('schedModal').classList.add('open');
-});
-
-function saveSched() {
-  const time = document.getElementById('schedTime').value;
-  const stationId = parseInt(document.getElementById('schedStation').value) || null;
-  const duration  = parseInt(document.getElementById('schedDur').value) || 30;
-  scheds.push({ id: Date.now(), type: selType_, time, stationId, duration, days: [...selDays], enabled: true });
-  persist(); renderScheds(); closeModal('schedModal');
-  showToast('✅ Programación guardada');
-}
-
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
-
-// ── Alarm checker ──────────────────────────────────────────────────────
-function checkAlarms() {
-  const now  = new Date();
-  const hhmm = now.toTimeString().slice(0, 5);
-  const dow  = now.getDay();
-  scheds.filter(s => s.enabled && s.days.includes(dow) && s.time === hhmm).forEach(s => {
-    if (s.type === 'alarm') {
-      const st = stations.find(x => x.id === s.stationId);
-      if (st) { pickStation(st.id); showToast('⏰ Despertador: ' + st.name, 6000); }
-    } else if (s.type === 'sleep') {
-      stopAudio(); showToast('🌙 Radio apagada (programación)', 4000);
-    } else if (s.type === 'timer') {
-      const st = stations.find(x => x.id === s.stationId);
-      if (st) {
-        pickStation(st.id);
-        const mins = s.duration || 30;
-        showToast(`⏱️ ${st.name} — se apagará en ${mins} min`, 5000);
-        if (timerHandle) clearTimeout(timerHandle);
-        timerHandle = setTimeout(() => { stopAudio(); showToast('⏱️ Temporizador: radio apagada', 4000); }, mins * 60000);
-      }
+// Intersection Observer for fade-in animations
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => entry.target.classList.add('visible'), i * 80);
+      observer.unobserve(entry.target);
     }
   });
-}
-setInterval(checkAlarms, 20000);
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
 
-// ── Init ───────────────────────────────────────────────────────────────
-renderStations();
-renderScheds();
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+// Sleep chip interaction
+document.querySelectorAll('.sleep-chip').forEach(chip => {
+  chip.addEventListener('click', function() {
+    document.querySelectorAll('.sleep-chip').forEach(c => c.classList.remove('active'));
+    this.classList.add('active');
+    const label = this.textContent;
+    document.querySelector('.orb-time').textContent = label;
+  });
+});
+
+// Nav active state on scroll
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a[href^="#"]');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 100) current = s.id;
+  });
+  navLinks.forEach(a => {
+    a.style.color = a.getAttribute('href') === '#' + current ? 'var(--txt)' : '';
+  });
+});
 </script>
 </body>
 </html>
